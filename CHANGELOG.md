@@ -1,5 +1,9 @@
 # Changelog
 
+## [v0.2.19](https://github.com/hatappi/guidiff/compare/v0.2.18...v0.2.19) - 2026-12-01
+
+- feat: add --overview-html for a visual overview tab by @hatappi in https://github.com/hatappi/guidiff/pull/62
+
 ## [v0.2.18](https://github.com/hatappi/guidiff/compare/v0.2.17...v0.2.18) - 2026-09-26
 
 - feat(ui): add a GitHub-style copy file path button by @hatappi in https://github.com/hatappi/guidiff/pull/60
