@@ -156,14 +156,44 @@ Guide-writing principles:
   file is relevant to several concepts, put it in the section where it matters
   most and mention the relationship in the other section's description instead.
 
+### 5b. Write the visual overview HTML
+
+Alongside the guide, write one HTML page that explains **what the change sets out to
+achieve**, visually. guidiff shows it in the overview panel above the diff (with an
+"open in new tab" link). It complements `summary`, it does not repeat the sections. Skip
+it only for trivial diffs where a picture adds nothing; it is optional to guidiff.
+
+Write it to the scratchpad (e.g. `<scratchpad>/guidiff-overview-<timestamp>.html`).
+When a subagent writes the guide (step 5), have it write this file too and pass it the
+path and these rules.
+
+guidiff serves the page sandboxed under `default-src 'none'`, so:
+- **No JavaScript** — scripts never run. Use HTML, inline `<style>`, and inline `<svg>`.
+- **Fully self-contained** — no external CSS, fonts, images, or links to fetch; anything
+  remote is blocked. Images only as `data:` URIs (prefer SVG drawn inline).
+- **Light and dark** — style both via `@media (prefers-color-scheme: dark)`; it follows
+  guidiff's theme toggle. Give `body` an explicit background and text color.
+- Fit a short panel (~30% of the viewport, scrollable): put the main picture first.
+
+What to show, as fits the change — pick, do not fill in every one:
+- **Why**: the problem or goal in one or two lines.
+- **What**: the main pieces that change, e.g. boxes and arrows of the components
+  touched, with new / changed / removed marked by color.
+- **Before → after**: the behavior or data flow before and after, side by side.
+
+Prose follows the guide language from step 4.
+
 ### 6. Launch guidiff in the background
 
 Run with the Bash tool with `run_in_background: true` (a foreground run would hit the
 10-minute timeout while the user reviews):
 
 ```bash
-guidiff --guide <scratchpad>/guidiff-guide-<timestamp>.json
+guidiff --guide <scratchpad>/guidiff-guide-<timestamp>.json \
+  --overview-html <scratchpad>/guidiff-overview-<timestamp>.html
 ```
+
+Leave out `--overview-html` when you skipped step 5b. A missing file is an error (exit 1).
 
 Pass the target as the first argument when it is not the working tree — a range
 (`guidiff main..HEAD --guide ...`) or a PR URL
