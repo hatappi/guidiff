@@ -278,7 +278,7 @@ export default function App() {
           <button className="primary" onClick={() => setModalOpen(true)}>Submit</button>
           <button onClick={() => { api.cancelReview().finally(() => setFinished('cancel')); }}>Cancel</button>
         </header>
-        {payload.guide && (
+        {(payload.guide || payload.overviewHtml) && (
           <section className="overview-panel">
             <h2 className="overview-heading">
               <button
@@ -289,14 +289,34 @@ export default function App() {
                 <span className="overview-chevron" aria-hidden="true">
                   {overviewOpen ? '▾' : '▸'}
                 </span>
-                {payload.guide.title}
+                {payload.guide?.title ?? 'Overview'}
               </button>
             </h2>
-            {overviewOpen && (
+            {overviewOpen && payload.guide && (
               <div
                 className="guide-summary markdown-body"
                 dangerouslySetInnerHTML={{ __html: renderMarkdown(payload.guide.summary) }}
               />
+            )}
+            {overviewOpen && payload.overviewHtml && (
+              <div className="overview-visual">
+                <div className="overview-frame-wrap">
+                  {/* Empty sandbox: no scripts, opaque origin. The server's CSP
+                      locks the page down too, for when it is opened directly.
+                      color-scheme makes prefers-color-scheme inside the page
+                      follow guidiff's theme toggle. */}
+                  <iframe
+                    className="overview-frame"
+                    title="Visual overview"
+                    src="/overview.html"
+                    sandbox=""
+                    style={{ colorScheme: theme }}
+                  />
+                </div>
+                <a className="overview-open" href="/overview.html" target="_blank" rel="noopener noreferrer">
+                  Open in new tab ↗
+                </a>
+              </div>
             )}
           </section>
         )}

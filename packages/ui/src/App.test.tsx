@@ -158,6 +158,35 @@ describe('App', () => {
     expect(screen.getByText('Sum.')).toBeTruthy();
   });
 
+  test('overview HTML renders in a sandboxed iframe that follows the panel collapse', async () => {
+    payloadToServe = { ...guidedPayload, overviewHtml: true };
+    const { container } = render(<App />);
+    await waitFor(() => expect(container.querySelector('iframe.overview-frame')).toBeTruthy());
+    const frame = container.querySelector('iframe.overview-frame') as HTMLIFrameElement;
+    expect(frame.getAttribute('src')).toBe('/overview.html');
+    expect(frame.getAttribute('sandbox')).toBe('');
+    const link = container.querySelector('a[href="/overview.html"]') as HTMLAnchorElement;
+    expect(link.getAttribute('target')).toBe('_blank');
+
+    fireEvent.click(screen.getByRole('button', { name: 'G' }));
+    expect(container.querySelector('iframe.overview-frame')).toBeNull();
+  });
+
+  test('without overview HTML no iframe is rendered', async () => {
+    payloadToServe = guidedPayload;
+    const { container } = render(<App />);
+    await waitFor(() => expect(container.querySelector('.overview-panel')).toBeTruthy());
+    expect(container.querySelector('iframe.overview-frame')).toBeNull();
+  });
+
+  test('overview HTML without a guide still renders the panel titled Overview', async () => {
+    payloadToServe = { ...payload, overviewHtml: true };
+    const { container } = render(<App />);
+    await waitFor(() => expect(container.querySelector('.overview-panel')).toBeTruthy());
+    expect(screen.getByRole('button', { name: 'Overview' })).toBeTruthy();
+    expect(container.querySelector('iframe.overview-frame')).toBeTruthy();
+  });
+
   test('without a guide the overview panel is not rendered', async () => {
     payloadToServe = payload;
     const { container } = render(<App />);
