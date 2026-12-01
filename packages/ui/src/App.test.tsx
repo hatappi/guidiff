@@ -158,33 +158,37 @@ describe('App', () => {
     expect(screen.getByText('Sum.')).toBeTruthy();
   });
 
-  test('overview HTML renders in a sandboxed iframe that follows the panel collapse', async () => {
+  test('with overview HTML the Overview tab opens first and shows only the sandboxed page', async () => {
     payloadToServe = { ...guidedPayload, overviewHtml: true };
     const { container } = render(<App />);
-    await waitFor(() => expect(container.querySelector('iframe.overview-frame')).toBeTruthy());
-    const frame = container.querySelector('iframe.overview-frame') as HTMLIFrameElement;
+    await waitFor(() => expect(screen.getByRole('tab', { name: 'Overview' })).toBeTruthy());
+    expect(screen.getByRole('tab', { name: 'Overview' }).getAttribute('aria-selected')).toBe('true');
+    const page = container.querySelector('.overview-page') as HTMLElement;
+    expect(page.hidden).toBe(false);
+    const frame = page.querySelector('iframe') as HTMLIFrameElement;
     expect(frame.getAttribute('src')).toBe('/overview.html');
     expect(frame.getAttribute('sandbox')).toBe('');
-    const link = container.querySelector('a[href="/overview.html"]') as HTMLAnchorElement;
-    expect(link.getAttribute('target')).toBe('_blank');
-
-    fireEvent.click(screen.getByRole('button', { name: 'G' }));
-    expect(container.querySelector('iframe.overview-frame')).toBeNull();
+    expect(container.querySelector('.overview-panel')).toBeNull();
+    expect((container.querySelector('.diff-tab') as HTMLElement).style.display).toBe('none');
   });
 
-  test('without overview HTML no iframe is rendered', async () => {
+  test('switching to the Diff tab shows the review and keeps the overview mounted', async () => {
+    payloadToServe = { ...guidedPayload, overviewHtml: true };
+    const { container } = render(<App />);
+    await waitFor(() => expect(screen.getByRole('tab', { name: 'Diff' })).toBeTruthy());
+    fireEvent.click(screen.getByRole('tab', { name: 'Diff' }));
+    expect(screen.getByRole('tab', { name: 'Diff' }).getAttribute('aria-selected')).toBe('true');
+    expect(container.querySelector('.overview-panel')).toBeTruthy();
+    expect((container.querySelector('.diff-tab') as HTMLElement).style.display).toBe('contents');
+    expect((container.querySelector('.overview-page') as HTMLElement).hidden).toBe(true);
+  });
+
+  test('without overview HTML there are no tabs and no overview page', async () => {
     payloadToServe = guidedPayload;
     const { container } = render(<App />);
     await waitFor(() => expect(container.querySelector('.overview-panel')).toBeTruthy());
-    expect(container.querySelector('iframe.overview-frame')).toBeNull();
-  });
-
-  test('overview HTML without a guide still renders the panel titled Overview', async () => {
-    payloadToServe = { ...payload, overviewHtml: true };
-    const { container } = render(<App />);
-    await waitFor(() => expect(container.querySelector('.overview-panel')).toBeTruthy());
-    expect(screen.getByRole('button', { name: 'Overview' })).toBeTruthy();
-    expect(container.querySelector('iframe.overview-frame')).toBeTruthy();
+    expect(screen.queryByRole('tab')).toBeNull();
+    expect(container.querySelector('.overview-page')).toBeNull();
   });
 
   test('without a guide the overview panel is not rendered', async () => {

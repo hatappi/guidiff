@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
 import type { ChatContext, ChatMessage, ChatOptions, ReviewComment, ReviewPayload } from '@guidiff/schema';
 import * as api from './api.ts';
 import { loadChatOptions, saveChatOptions } from './chat-options.ts';
@@ -21,6 +22,9 @@ export default function App() {
   const [modalOpen, setModalOpen] = useState(false);
   const [finished, setFinished] = useState<'submit' | 'cancel' | null>(null);
   const [overviewOpen, setOverviewOpen] = useState(true);
+  // null until the reviewer picks a tab: then it defaults to Overview when
+  // the CLI was given an overview page, so the big picture comes first.
+  const [tab, setTab] = useState<'overview' | 'diff' | null>(null);
   const [scrollTarget, setScrollTarget] = useState<string | null>(null);
   const headerRef = useRef<HTMLDivElement | null>(null);
   const [chatOpen, setChatOpen] = useState(false);
@@ -31,6 +35,7 @@ export default function App() {
   const placeholderId = useRef(-1);
   const turnRef = useRef(0);
   const aiEnabled = payload?.ai.enabled ?? false;
+  const activeTab = tab ?? (payload?.overviewHtml ? 'overview' : 'diff');
 
   useEffect(() => {
     api.fetchReview().then(setPayload).catch((e) => setError(String(e)));
@@ -68,7 +73,7 @@ export default function App() {
     const ro = new ResizeObserver(apply);
     ro.observe(el);
     return () => ro.disconnect();
-  }, [payload, overviewOpen]);
+  }, [payload, overviewOpen, activeTab]);
 
   // Cmd/Ctrl+Enter opens the submit modal from anywhere. The same chord
   // submits a comment form and the modal itself, so skip the presses those
@@ -107,6 +112,9 @@ export default function App() {
   if (!payload) return <div className="loading">Loading…</div>;
 
   const jumpTo = (file: string, _line?: number) => {
+    // The diff is display:none on the Overview tab, so switch first and
+    // commit synchronously; otherwise there is nothing to scroll to.
+    if (activeTab !== 'diff') flushSync(() => setTab('diff'));
     document.getElementById(`file-${file}`)?.scrollIntoView?.({ behavior: 'smooth', block: 'start' });
   };
 
@@ -261,6 +269,21 @@ export default function App() {
           <span className="version">v{payload.version}</span>
           <span className="repo">{payload.repo}</span>
           <span className="target">{payload.target}</span>
+          {payload.overviewHtml && (
+            <div className="tabs" role="tablist">
+              {(['overview', 'diff'] as const).map((t) => (
+                <button
+                  key={t}
+                  role="tab"
+                  aria-selected={activeTab === t}
+                  className={activeTab === t ? 'selected' : undefined}
+                  onClick={() => setTab(t)}
+                >
+                  {t === 'overview' ? 'Overview' : 'Diff'}
+                </button>
+              ))}
+            </div>
+          )}
           <span className="progress">
             {payload.guide && groups
               ? `${payload.reviewedSections.filter((id) => groups.some((g) => g.section.id === id)).length} / ${groups.length} sections reviewed`
@@ -278,7 +301,7 @@ export default function App() {
           <button className="primary" onClick={() => setModalOpen(true)}>Submit</button>
           <button onClick={() => { api.cancelReview().finally(() => setFinished('cancel')); }}>Cancel</button>
         </header>
-        {(payload.guide || payload.overviewHtml) && (
+        {payload.guide && activeTab === 'diff' && (
           <section className="overview-panel">
             <h2 className="overview-heading">
               <button
@@ -289,38 +312,37 @@ export default function App() {
                 <span className="overview-chevron" aria-hidden="true">
                   {overviewOpen ? '▾' : '▸'}
                 </span>
-                {payload.guide?.title ?? 'Overview'}
+                {payload.guide.title}
               </button>
             </h2>
-            {overviewOpen && payload.guide && (
+            {overviewOpen && (
               <div
                 className="guide-summary markdown-body"
                 dangerouslySetInnerHTML={{ __html: renderMarkdown(payload.guide.summary) }}
               />
             )}
-            {overviewOpen && payload.overviewHtml && (
-              <div className="overview-visual">
-                <div className="overview-frame-wrap">
-                  {/* Empty sandbox: no scripts, opaque origin. The server's CSP
-                      locks the page down too, for when it is opened directly.
-                      color-scheme makes prefers-color-scheme inside the page
-                      follow guidiff's theme toggle. */}
-                  <iframe
-                    className="overview-frame"
-                    title="Visual overview"
-                    src="/overview.html"
-                    sandbox=""
-                    style={{ colorScheme: theme }}
-                  />
-                </div>
-                <a className="overview-open" href="/overview.html" target="_blank" rel="noopener noreferrer">
-                  Open in new tab ↗
-                </a>
-              </div>
-            )}
           </section>
         )}
       </div>
+      {payload.overviewHtml && (
+        // Kept mounted (hidden, not unmounted) so the page's scroll position
+        // survives tab switches.
+        <main className="overview-page" hidden={activeTab !== 'overview'}>
+          {/* Empty sandbox: no scripts, opaque origin. The server's CSP locks
+              the page down too. color-scheme makes prefers-color-scheme
+              inside the page follow guidiff's theme toggle. */}
+          <iframe
+            className="overview-frame"
+            title="Visual overview"
+            src="/overview.html"
+            sandbox=""
+            style={{ colorScheme: theme }}
+          />
+        </main>
+      )}
+      {/* display:contents keeps the diff layout's existing CSS untouched;
+          display:none on the Overview tab keeps drafts and scroll alive. */}
+      <div className="diff-tab" style={{ display: activeTab === 'diff' ? 'contents' : 'none' }}>
       {payload.guide && groups ? (
         <main className="sections">
           {groups.map((g, i) => (
@@ -365,6 +387,7 @@ export default function App() {
           <ResizeHandle />
         </div>
       )}
+      </div>
       {aiEnabled && chatOpen && (
         <ChatPanel
           messages={chat}

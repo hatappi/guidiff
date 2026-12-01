@@ -159,8 +159,9 @@ Guide-writing principles:
 ### 5b. Write the visual overview HTML
 
 Alongside the guide, write one HTML page that explains **what the change sets out to
-achieve**, visually. guidiff shows it in the overview panel above the diff (with an
-"open in new tab" link). It complements `summary`, it does not repeat the sections. Skip
+achieve**, visually. guidiff shows it full-height in an **Overview** tab (opened first;
+the reviewer switches to the **Diff** tab to review). It complements `summary`, it does
+not repeat the sections. Skip
 it only for trivial diffs where a picture adds nothing; it is optional to guidiff.
 
 Write it to the scratchpad (e.g. `<scratchpad>/guidiff-overview-<timestamp>.html`).
@@ -173,7 +174,7 @@ guidiff serves the page sandboxed under `default-src 'none'`, so:
   remote is blocked. Images only as `data:` URIs (prefer SVG drawn inline).
 - **Light and dark** — style both via `@media (prefers-color-scheme: dark)`; it follows
   guidiff's theme toggle. Give `body` an explicit background and text color.
-- Fit a short panel (~30% of the viewport, scrollable): put the main picture first.
+- It fills the viewport below guidiff's header and scrolls: put the main picture first.
 
 What to show, as fits the change — pick, do not fill in every one:
 - **Why**: the problem or goal in one or two lines.
