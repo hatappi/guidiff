@@ -176,8 +176,17 @@ guidiff serves the page sandboxed under `default-src 'none'`, so:
   guidiff's theme toggle. Give `body` an explicit background and text color.
 - It fills the viewport below guidiff's header and scrolls: put the main picture first.
 
+Pair every picture with prose — a diagram alone is hard to read cold:
+- **Open with a TL;DR**: 3-5 sentences of plain text that say what the change achieves
+  and why, readable on its own without any figure.
+- **Explain each figure**: give it a heading, then 2-4 sentences saying what it shows
+  and why it matters for this change. Point out what to look at ("the dashed red arrow
+  is the notification that never arrived"). The figure backs up the text; it does not
+  replace it.
+- End with what the reviewer should scrutinize, as text.
+
 What to show, as fits the change — pick, do not fill in every one:
-- **Why**: the problem or goal in one or two lines.
+- **Why**: the problem or goal.
 - **What**: the main pieces that change, e.g. boxes and arrows of the components
   touched, with new / changed / removed marked by color.
 - **Before → after**: the behavior or data flow before and after, side by side.
