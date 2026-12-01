@@ -156,14 +156,64 @@ Guide-writing principles:
   file is relevant to several concepts, put it in the section where it matters
   most and mention the relationship in the other section's description instead.
 
+### 5b. Write the visual overview HTML
+
+Alongside the guide, write one HTML page that explains **what the change sets out to
+achieve**, visually. guidiff shows it full-height in an **Overview** tab (opened first;
+the reviewer switches to the **Diff** tab to review). It complements `summary`, it does
+not repeat the sections. Skip
+it only for trivial diffs where a picture adds nothing; it is optional to guidiff.
+
+Write it to the scratchpad (e.g. `<scratchpad>/guidiff-overview-<timestamp>.html`).
+When a subagent writes the guide (step 5), have it write this file too and pass it the
+path and these rules.
+
+guidiff serves the page sandboxed under `default-src 'none'`, so:
+- **No JavaScript** — scripts never run. Use HTML, inline `<style>`, and inline `<svg>`.
+- **Fully self-contained** — no external CSS, fonts, images, or links to fetch; anything
+  remote is blocked. Images only as `data:` URIs (prefer SVG drawn inline).
+- **Light and dark** — style both via `@media (prefers-color-scheme: dark)`; it follows
+  guidiff's theme toggle. Give `body` an explicit background and text color.
+- It fills the viewport below guidiff's header and scrolls: put the main picture first.
+
+Pair every picture with prose — a diagram alone is hard to read cold. Write it like an
+engineering decision sheet:
+- **The title is the outcome, as a sentence** ("Send recoveries to the SRE Agent, not
+  just alerts"), not a topic label. Under it, a lead paragraph of 2-4 sentences says what
+  changes and what stays the same; it must stand on its own as the TL;DR. Put the main
+  figure right below the lead.
+- **Each section heading states the point** of that section, not its category
+  ("Check only the transition right after the cycle", not "Design").
+- **Each section is prose beside a figure or table**: a two-column band (prose left,
+  figure/table right) that stacks to one column under ~760px. The prose is 1-3 short
+  paragraphs saying what the figure shows, what to look at in it, and why it matters.
+  The figure backs up the text; it never replaces it.
+- Use **tables** for matrices (state × environment, input × outcome), and plain lists
+  for "what changes". When they apply, add short sections for options not chosen (with
+  why), side effects / out of scope, and what the reviewer should scrutinize.
+- Typography: body 16px / line-height 1.7, prose capped at ~68ch, a bold large title,
+  alternating band backgrounds to separate sections. Use system fonts (web fonts are
+  blocked). SVGs use a `viewBox` and `width: 100%` so they scale without JS.
+
+What to show, as fits the change — pick, do not fill in every one:
+- **Why**: the problem or goal.
+- **What**: the main pieces that change, e.g. boxes and arrows of the components
+  touched, with new / changed / removed marked by color.
+- **Before → after**: the behavior or data flow before and after, side by side.
+
+Prose follows the guide language from step 4.
+
 ### 6. Launch guidiff in the background
 
 Run with the Bash tool with `run_in_background: true` (a foreground run would hit the
 10-minute timeout while the user reviews):
 
 ```bash
-guidiff --guide <scratchpad>/guidiff-guide-<timestamp>.json
+guidiff --guide <scratchpad>/guidiff-guide-<timestamp>.json \
+  --overview-html <scratchpad>/guidiff-overview-<timestamp>.html
 ```
+
+Leave out `--overview-html` when you skipped step 5b. A missing file is an error (exit 1).
 
 Pass the target as the first argument when it is not the working tree — a range
 (`guidiff main..HEAD --guide ...`) or a PR URL

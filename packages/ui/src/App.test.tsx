@@ -7,6 +7,7 @@ const payload: ReviewPayload = {
   version: '1.2.3-test',
   target: 'working tree',
   repo: 'acme/widget',
+  overviewHtml: false,
   guide: null,
   files: [
     {
@@ -76,6 +77,7 @@ const guidedPayload: ReviewPayload = {
   version: '1.2.3-test',
   target: 'working tree',
   repo: 'acme/widget',
+  overviewHtml: false,
   guide: {
     version: 1, title: 'G', summary: 'Sum.',
     sections: [
@@ -156,6 +158,39 @@ describe('App', () => {
     expect(screen.getByText('Sum.')).toBeTruthy();
   });
 
+  test('with overview HTML the Overview tab opens first and shows only the sandboxed page', async () => {
+    payloadToServe = { ...guidedPayload, overviewHtml: true };
+    const { container } = render(<App />);
+    await waitFor(() => expect(screen.getByRole('tab', { name: 'Overview' })).toBeTruthy());
+    expect(screen.getByRole('tab', { name: 'Overview' }).getAttribute('aria-selected')).toBe('true');
+    const page = container.querySelector('.overview-page') as HTMLElement;
+    expect(page.hidden).toBe(false);
+    const frame = page.querySelector('iframe') as HTMLIFrameElement;
+    expect(frame.getAttribute('src')).toBe('/overview.html');
+    expect(frame.getAttribute('sandbox')).toBe('');
+    expect(container.querySelector('.overview-panel')).toBeNull();
+    expect((container.querySelector('.diff-tab') as HTMLElement).style.display).toBe('none');
+  });
+
+  test('switching to the Diff tab shows the review and keeps the overview mounted', async () => {
+    payloadToServe = { ...guidedPayload, overviewHtml: true };
+    const { container } = render(<App />);
+    await waitFor(() => expect(screen.getByRole('tab', { name: 'Diff' })).toBeTruthy());
+    fireEvent.click(screen.getByRole('tab', { name: 'Diff' }));
+    expect(screen.getByRole('tab', { name: 'Diff' }).getAttribute('aria-selected')).toBe('true');
+    expect(container.querySelector('.overview-panel')).toBeTruthy();
+    expect((container.querySelector('.diff-tab') as HTMLElement).style.display).toBe('contents');
+    expect((container.querySelector('.overview-page') as HTMLElement).hidden).toBe(true);
+  });
+
+  test('without overview HTML there are no tabs and no overview page', async () => {
+    payloadToServe = guidedPayload;
+    const { container } = render(<App />);
+    await waitFor(() => expect(container.querySelector('.overview-panel')).toBeTruthy());
+    expect(screen.queryByRole('tab')).toBeNull();
+    expect(container.querySelector('.overview-page')).toBeNull();
+  });
+
   test('without a guide the overview panel is not rendered', async () => {
     payloadToServe = payload;
     const { container } = render(<App />);
@@ -174,6 +209,7 @@ describe('App', () => {
     version: '1.2.3-test',
     target: 'working tree',
     repo: 'acme/widget',
+  overviewHtml: false,
     guide: {
       version: 1, title: 'G', summary: 'Sum.',
       sections: [

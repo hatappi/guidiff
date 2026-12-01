@@ -3,6 +3,7 @@ import { parseArgs } from 'node:util';
 export interface CliOptions {
   positionals: string[];
   guidePath?: string;
+  overviewHtmlPath?: string;
   port: number;
   timeoutMin?: number;
   open: boolean;
@@ -15,6 +16,7 @@ export function parseCliArgs(argv: string[]): CliOptions {
     allowPositionals: true,
     options: {
       guide: { type: 'string' },
+      'overview-html': { type: 'string' },
       port: { type: 'string' },
       timeout: { type: 'string' },
       'no-open': { type: 'boolean' },
@@ -32,6 +34,7 @@ export function parseCliArgs(argv: string[]): CliOptions {
   return {
     positionals,
     ...(values.guide ? { guidePath: values.guide } : {}),
+    ...(values['overview-html'] ? { overviewHtmlPath: values['overview-html'] } : {}),
     port: values.port ? Number(values.port) : 0,
     ...(values.timeout ? { timeoutMin: Number(values.timeout) } : {}),
     open: !values['no-open'],
@@ -55,6 +58,9 @@ Examples:
 
 Options:
   --guide <file>    Guide JSON to display alongside the diff
+  --overview-html <file>
+                    Self-contained HTML page explaining the change, shown
+                    sandboxed (no scripts, no network) in the overview panel
   --port <n>        Fixed port (default: auto-pick a free port)
   --timeout <min>   Give up waiting for Submit after N minutes (default: wait forever)
   --no-open         Do not open the browser automatically

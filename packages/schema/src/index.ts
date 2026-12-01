@@ -164,6 +164,9 @@ export interface ReviewPayload {
   // org/repo from the origin remote (or PR URL), else the checkout's directory name.
   repo: string;
   guide: Guide | null;
+  // True when the CLI was given --overview-html; the page itself is served
+  // separately at /overview.html under a locking CSP.
+  overviewHtml: boolean;
   files: Array<FileDiff & { state: FileState }>;
   comments: StoredComment[];
   reviewedSections: string[];
