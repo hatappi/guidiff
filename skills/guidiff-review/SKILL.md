@@ -176,14 +176,24 @@ guidiff serves the page sandboxed under `default-src 'none'`, so:
   guidiff's theme toggle. Give `body` an explicit background and text color.
 - It fills the viewport below guidiff's header and scrolls: put the main picture first.
 
-Pair every picture with prose — a diagram alone is hard to read cold:
-- **Open with a TL;DR**: 3-5 sentences of plain text that say what the change achieves
-  and why, readable on its own without any figure.
-- **Explain each figure**: give it a heading, then 2-4 sentences saying what it shows
-  and why it matters for this change. Point out what to look at ("the dashed red arrow
-  is the notification that never arrived"). The figure backs up the text; it does not
-  replace it.
-- End with what the reviewer should scrutinize, as text.
+Pair every picture with prose — a diagram alone is hard to read cold. Write it like an
+engineering decision sheet:
+- **The title is the outcome, as a sentence** ("Send recoveries to the SRE Agent, not
+  just alerts"), not a topic label. Under it, a lead paragraph of 2-4 sentences says what
+  changes and what stays the same; it must stand on its own as the TL;DR. Put the main
+  figure right below the lead.
+- **Each section heading states the point** of that section, not its category
+  ("Check only the transition right after the cycle", not "Design").
+- **Each section is prose beside a figure or table**: a two-column band (prose left,
+  figure/table right) that stacks to one column under ~760px. The prose is 1-3 short
+  paragraphs saying what the figure shows, what to look at in it, and why it matters.
+  The figure backs up the text; it never replaces it.
+- Use **tables** for matrices (state × environment, input × outcome), and plain lists
+  for "what changes". When they apply, add short sections for options not chosen (with
+  why), side effects / out of scope, and what the reviewer should scrutinize.
+- Typography: body 16px / line-height 1.7, prose capped at ~68ch, a bold large title,
+  alternating band backgrounds to separate sections. Use system fonts (web fonts are
+  blocked). SVGs use a `viewBox` and `width: 100%` so they scale without JS.
 
 What to show, as fits the change — pick, do not fill in every one:
 - **Why**: the problem or goal.
