@@ -77,6 +77,16 @@ async function main(): Promise<number> {
     guide = parsed.data;
   }
 
+  let overviewHtml: string | undefined;
+  if (opts.overviewHtmlPath) {
+    const overviewFile = Bun.file(opts.overviewHtmlPath);
+    if (!(await overviewFile.exists())) {
+      log(`guidiff: overview HTML file not found: ${opts.overviewHtmlPath}`);
+      return 1;
+    }
+    overviewHtml = await overviewFile.text();
+  }
+
   const state = await loadState(gitDir);
   const fileStates = reconcileFiles(state, files);
 
@@ -103,6 +113,7 @@ async function main(): Promise<number> {
     target,
     repo,
     guide,
+    ...(overviewHtml !== undefined ? { overviewHtml } : {}),
     files,
     fileStates,
     gitDir,

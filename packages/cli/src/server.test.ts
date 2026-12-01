@@ -19,8 +19,9 @@ const files: FileDiff[] = [
 let stop: (() => void) | null = null;
 afterEach(() => stop?.());
 
-function boot(gitDir: string) {
+function boot(gitDir: string, extra: { overviewHtml?: string } = {}) {
   const handle = startServer({
+    ...extra,
     port: 0,
     target: 'working tree',
     repo: 'acme/widget',
@@ -33,6 +34,28 @@ function boot(gitDir: string) {
   stop = () => handle.server.stop(true);
   return handle;
 }
+
+describe('overview html', () => {
+  test('serves the overview HTML under a locking CSP and flags it in the payload', async () => {
+    const gitDir = mkdtempSync(join(tmpdir(), 'guidiff-srv-'));
+    const { url } = boot(gitDir, { overviewHtml: '<h1>x</h1><script>alert(1)</script>' });
+    const res = await fetch(`${url}/overview.html`);
+    expect(res.status).toBe(200);
+    expect(res.headers.get('content-type')).toStartWith('text/html');
+    expect(res.headers.get('content-security-policy')).toBe(
+      "sandbox; default-src 'none'; style-src 'unsafe-inline'; img-src data:; font-src data:",
+    );
+    expect(await res.text()).toBe('<h1>x</h1><script>alert(1)</script>');
+    expect((await (await fetch(`${url}/api/review`)).json()).overviewHtml).toBe(true);
+  });
+
+  test('without an overview the route 404s and the payload says so', async () => {
+    const gitDir = mkdtempSync(join(tmpdir(), 'guidiff-srv-'));
+    const { url } = boot(gitDir);
+    expect((await fetch(`${url}/overview.html`)).status).toBe(404);
+    expect((await (await fetch(`${url}/api/review`)).json()).overviewHtml).toBe(false);
+  });
+});
 
 describe('review api', () => {
   test('GET /api/review returns payload', async () => {

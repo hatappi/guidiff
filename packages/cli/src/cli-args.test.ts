@@ -18,6 +18,10 @@ describe('parseCliArgs', () => {
       });
   });
 
+  test('--overview-html sets the overview HTML path', () => {
+    expect(parseCliArgs(['--overview-html', 'o.html']).overviewHtmlPath).toBe('o.html');
+  });
+
   test('--no-ai disables the chat', () => {
     expect(parseCliArgs(['--no-ai']).ai).toBe(false);
   });

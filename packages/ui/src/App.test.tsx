@@ -7,6 +7,7 @@ const payload: ReviewPayload = {
   version: '1.2.3-test',
   target: 'working tree',
   repo: 'acme/widget',
+  overviewHtml: false,
   guide: null,
   files: [
     {
@@ -76,6 +77,7 @@ const guidedPayload: ReviewPayload = {
   version: '1.2.3-test',
   target: 'working tree',
   repo: 'acme/widget',
+  overviewHtml: false,
   guide: {
     version: 1, title: 'G', summary: 'Sum.',
     sections: [
@@ -174,6 +176,7 @@ describe('App', () => {
     version: '1.2.3-test',
     target: 'working tree',
     repo: 'acme/widget',
+  overviewHtml: false,
     guide: {
       version: 1, title: 'G', summary: 'Sum.',
       sections: [

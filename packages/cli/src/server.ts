@@ -27,6 +27,8 @@ export interface ServerOptions {
   target: string;
   repo: string;
   guide: Guide | null;
+  // Contents of the --overview-html file, if any.
+  overviewHtml?: string;
   files: FileDiff[];
   fileStates: Map<string, FileState>;
   gitDir: string;
@@ -36,7 +38,9 @@ export interface ServerOptions {
   ai?: { provider: ChatProvider; cwd: string; patchPath: string | null; isPullRequest: boolean };
 }
 
-const SubmitSchema = z.object({ verdict: VerdictSchema, overallComment: z.string().optional() });
+const OVERVIEW_CSP = "sandbox; default-src 'none'; style-src 'unsafe-inline'; img-src data:; font-src data:";
+
+const SubmitSchema =z.object({ verdict: VerdictSchema, overallComment: z.string().optional() });
 const ViewedSchema = z.object({ path: z.string().min(1), viewed: z.boolean() });
 const SectionReviewedSchema = z.object({ reviewed: z.boolean() });
 const CommentPatchSchema = z.object({
@@ -110,6 +114,20 @@ export function startServer(opts: ServerOptions) {
     port: opts.port,
     routes: {
       ...(opts.staticRoutes ?? {}),
+      // The page is AI-written from an untrusted diff, so the CSP sandbox
+      // gives it an opaque origin (no /api access, even opened in its own
+      // tab) and default-src 'none' blocks scripts and any network beacon.
+      '/overview.html': {
+        GET: () =>
+          opts.overviewHtml === undefined
+            ? new Response('Not found', { status: 404 })
+            : new Response(opts.overviewHtml, {
+                headers: {
+                  'content-type': 'text/html; charset=utf-8',
+                  'content-security-policy': OVERVIEW_CSP,
+                },
+              }),
+      },
       '/api/review': {
         GET: () => {
           const payload: ReviewPayload = {
@@ -117,6 +135,7 @@ export function startServer(opts: ServerOptions) {
             target: opts.target,
             repo: opts.repo,
             guide: opts.guide,
+            overviewHtml: opts.overviewHtml !== undefined,
             files: opts.files.map((f) => ({
               ...f,
               state: opts.fileStates.get(f.path) ?? { viewed: false, changedSinceLastView: false },
