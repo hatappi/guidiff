@@ -42,6 +42,8 @@ guidiff                  # review uncommitted changes (working tree vs HEAD)
 guidiff main feature     # review a ref range
 guidiff main..HEAD       # range syntax works too
 guidiff --guide g.json   # attach a reading guide
+guidiff --guide g.json --overview-html o.html
+                         # plus a visual overview page (sandboxed: no JS, no network)
 
 guidiff https://github.com/owner/repo/pull/12   # review a GitHub pull request
 ```
